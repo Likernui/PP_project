@@ -1,0 +1,8 @@
+syntax = "proto3";
+package equipment;
+option go_package = "repair/api";
+service Equipment {
+  rpc Check(DeviceID) returns (DeviceState);
+}
+message DeviceID { int64 id = 1; }
+message DeviceState { string state = 1; }

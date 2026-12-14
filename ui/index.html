@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Мастерская — учёт оборудования</title>
+<link rel="stylesheet" href="style.css">
+<header><div class="wrap bar"><strong><i></i>Мастерская</strong><a href="/">Swagger API ↗</a></div></header>
+<main class="wrap">
+<nav><button id="devices" aria-pressed="true">Оборудование</button><button id="repairs" aria-pressed="false">Заявки</button></nav>
+<section class="bar"><h1 id="title">Оборудование</h1><button class="primary" id="add">+ Добавить устройство</button></section>
+<p id="error" role="alert"></p>
+<div id="list"></div>
+</main>
+<dialog>
+<form>
+<div class="bar"><h2></h2><button type="button" id="close" aria-label="Закрыть">×</button></div>
+<div id="fields"></div>
+<p role="alert"></p>
+<button class="primary" id="submit"></button>
+</form>
+</dialog>
+<script src="app.js"></script>
+</html>

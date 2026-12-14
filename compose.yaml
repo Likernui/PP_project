@@ -1,0 +1,75 @@
+name: equipment-repair
+x-db: &db
+  image: postgres:15-alpine
+  environment:
+    POSTGRES_USER: app
+    POSTGRES_PASSWORD: demo
+    POSTGRES_DB: app
+  healthcheck:
+    test: ["CMD-SHELL", "pg_isready -U app -d app"]
+    interval: 2s
+    timeout: 3s
+    retries: 30
+services:
+  equipment-db:
+    <<: *db
+    volumes: [equipment_data:/var/lib/postgresql/data]
+  repairs-db:
+    <<: *db
+    volumes: [repairs_data:/var/lib/postgresql/data]
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", ""]
+  kafka:
+    image: apache/kafka:3.9.1
+    environment:
+      CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+    volumes: [kafka_log:/var/lib/kafka/data]
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --create --if-not-exists --topic repairs --partitions 1 --replication-factor 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 20
+  equipment:
+    build: {context: ., args: {SERVICE: equipment}}
+    environment:
+      DATABASE_URL: postgres://app:demo@equipment-db:5432/app?sslmode=disable
+      KAFKA_ADDR: kafka:9092
+    depends_on:
+      equipment-db: {condition: service_healthy}
+      kafka: {condition: service_healthy}
+  repairs:
+    build: {context: ., args: {SERVICE: repairs}}
+    environment:
+      DATABASE_URL: postgres://app:demo@repairs-db:5432/app?sslmode=disable
+      EQUIPMENT_ADDR: equipment:50051
+      REDIS_ADDR: redis:6379
+      KAFKA_ADDR: kafka:9092
+    depends_on:
+      repairs-db: {condition: service_healthy}
+      redis: {condition: service_started}
+      equipment: {condition: service_started}
+  swagger:
+    image: swaggerapi/swagger-ui:v5.17.14
+    environment:
+      SWAGGER_JSON_URL: /openapi.json
+    volumes:
+      - ./ui:/usr/share/nginx/html/app:ro
+      - ./api/openapi.json:/usr/share/nginx/html/openapi.json:ro
+      - ./api/nginx.conf:/etc/nginx/templates/default.conf.template:ro
+    ports: ["127.0.0.1:8080:8080"]
+    depends_on: [equipment, repairs]
+volumes:
+  equipment_data:
+  repairs_data:
+  kafka_log:
