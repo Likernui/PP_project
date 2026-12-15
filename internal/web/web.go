@@ -8,8 +8,6 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/jackc/pgx/v5"
-
 	"repair/internal/core"
 )
 
@@ -57,7 +55,7 @@ func JSON(code int, h Handler) http.HandlerFunc {
 			switch {
 			case errors.Is(err, core.ErrInput):
 				status = 400
-			case errors.Is(err, core.ErrMissing), errors.Is(err, pgx.ErrNoRows):
+			case errors.Is(err, core.ErrMissing):
 				status = 404
 				err = core.ErrMissing
 			case errors.Is(err, core.ErrConflict):

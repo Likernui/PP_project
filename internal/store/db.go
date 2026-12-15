@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"errors"
 	"log"
 	"os"
 	"time"
@@ -9,6 +10,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"repair/internal/core"
 )
 
 type Pool interface {
@@ -19,6 +22,7 @@ type Pool interface {
 	Close()                                                          // закрывает пул соединений
 }
 
+// открываем пул и создаём таблицы сервиса
 func Open(schema string) *pgxpool.Pool {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
@@ -30,4 +34,11 @@ func Open(schema string) *pgxpool.Pool {
 		log.Fatal(err)
 	}
 	return db
+}
+
+func missing(err error) error {
+	if errors.Is(err, pgx.ErrNoRows) {
+		return core.ErrMissing
+	}
+	return err
 }
